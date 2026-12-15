@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Retro Snake Neon — Game Ular Klasik</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(ellipse at 50% 30%,#1a0b2e 0%,#0a0618 55%,#050310 100%);
+    color:#e8f6ff;font-family:"Courier New",ui-monospace,monospace;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:100dvh;padding:12px;overflow:hidden;user-select:none;
+  }
+  h1{
+    font-size:clamp(22px,6vw,38px);letter-spacing:3px;text-align:center;
+    color:#39ff9c;text-shadow:0 0 8px #39ff9c,0 0 24px rgba(57,255,156,.55),3px 3px 0 #ff2e88;
+    margin-bottom:2px;
+  }
+  .sub{color:#ff7ac0;font-size:clamp(11px,3vw,14px);letter-spacing:4px;text-shadow:0 0 10px rgba(255,46,136,.8);margin-bottom:10px}
+  .hud{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;font-size:clamp(13px,3.6vw,17px)}
+  .hud .box{background:rgba(10,20,40,.75);border:2px solid #223;border-radius:10px;padding:5px 14px;min-width:104px;text-align:center}
+  .hud .lbl{font-size:10px;letter-spacing:2px;color:#8fd8ff}
+  .hud .val{font-weight:bold;font-size:20px}
+  #scoreVal{color:#39ff9c;text-shadow:0 0 8px rgba(57,255,156,.8)}
+  #highVal{color:#ffd93d;text-shadow:0 0 8px rgba(255,217,61,.8)}
+  #lenVal{color:#4dd8ff;text-shadow:0 0 8px rgba(77,216,255,.8)}
+  .frame{
+    position:relative;border:3px solid #39ff9c;border-radius:14px;
+    box-shadow:0 0 18px rgba(57,255,156,.55),0 0 46px rgba(255,46,136,.30),inset 0 0 30px rgba(0,0,0,.6);
+    background:#060a14;line-height:0;
+  }
+  canvas{display:block;border-radius:11px;touch-action:none}
+  .scan{position:absolute;inset:0;border-radius:11px;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;background:rgba(4,6,20,.82);border-radius:11px;text-align:center;padding:16px;line-height:1.35;
+  }
+  .overlay.hidden{display:none}
+  .overlay h2{font-size:clamp(24px,7vw,36px);letter-spacing:2px;color:#ffd93d;text-shadow:0 0 12px rgba(255,217,61,.85),3px 3px 0 #ff2e88}
+  .overlay p{font-size:clamp(13px,3.6vw,16px);color:#cfeaff;max-width:340px}
+  .btn{
+    font-family:inherit;font-weight:bold;letter-spacing:2px;cursor:pointer;
+    background:#39ff9c;color:#04240f;border:0;border-radius:10px;
+    padding:13px 30px;font-size:clamp(16px,4.4vw,20px);
+    box-shadow:0 0 16px rgba(57,255,156,.75),0 5px 0 #159a55;transition:transform .06s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 0 16px rgba(57,255,156,.75),0 2px 0 #159a55}
+  .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+  .small{
+    font-family:inherit;font-weight:bold;cursor:pointer;background:rgba(10,20,40,.8);color:#8fd8ff;
+    border:2px solid #2b4a6b;border-radius:10px;padding:9px 16px;font-size:14px;letter-spacing:1px;
+  }
+  .small:active{background:#16324f}
+  .dpad{display:none;margin-top:14px;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px}
+  .dpad button{
+    font-size:26px;color:#39ff9c;background:rgba(10,30,25,.85);border:2px solid #1f7a4d;border-radius:14px;
+    cursor:pointer;box-shadow:0 0 10px rgba(57,255,156,.35);touch-action:none;
+  }
+  .dpad button:active{background:#14532d}
+  .dpad .empty{visibility:hidden}
+  @media (pointer:coarse){ .dpad{display:grid} .keys{display:none} }
+  .keys{margin-top:12px;color:#7fa8c9;font-size:13px;text-align:center;letter-spacing:1px;max-width:94vw;line-height:2.1}
+  .keys b{color:#e8f6ff;background:#1b2b44;border:1px solid #33507a;border-bottom-width:3px;border-radius:5px;padding:1px 7px}
+</style>
+</head>
+<body>
+  <h1>RETRO SNAKE</h1>
+  <div class="sub">★ N E O N ★</div>
+
+  <div class="hud">
+    <div class="box"><div class="lbl">SKOR</div><div class="val" id="scoreVal">0</div></div>
+    <div class="box"><div class="lbl">TERTINGGI</div><div class="val" id="highVal">0</div></div>
+    <div class="box"><div class="lbl">PANJANG</div><div class="val" id="lenVal">3</div></div>
+  </div>
+
+  <div class="frame" id="frame">
+    <canvas id="game" width="420" height="420"></canvas>
+    <div class="scan"></div>
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">RETRO SNAKE NEON</h2>
+      <p id="ovText">Makan apel neon sebanyak-banyaknya, jangan nabrak dinding atau badan sendiri. Apel emas = bonus 50 poin, tapi cepat hilang!</p>
+      <button class="btn" id="startBtn">▶ MAIN</button>
+      <p style="font-size:12px;color:#7fa8c9">Geser layar / tombol arah di HP • Panah atau WASD di keyboard</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="small" id="pauseBtn">⏸ Jeda</button>
+    <button class="small" id="muteBtn">🔊 Suara: Nyala</button>
+    <button class="small" id="restartBtn">↻ Ulang</button>
+  </div>
+
+  <div class="dpad" aria-label="Tombol arah">
+    <span class="empty"></span><button data-dir="up" aria-label="Atas">▲</button><span class="empty"></span>
+    <button data-dir="left" aria-label="Kiri">◀</button><span class="empty"></span><button data-dir="right" aria-label="Kanan">▶</button>
+    <span class="empty"></span><button data-dir="down" aria-label="Bawah">▼</button><span class="empty"></span>
+  </div>
+
+  <p class="keys"><b>↑</b><b>↓</b><b>←</b><b>→</b> atau <b>W</b><b>A</b><b>S</b><b>D</b> gerak &nbsp;•&nbsp; <b>Spasi</b> jeda &nbsp;•&nbsp; <b>Enter</b> mulai</p>
+
+<script>
+"use strict";
+const GRID = 21;
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("scoreVal");
+const highEl  = document.getElementById("highVal");
+const lenEl   = document.getElementById("lenVal");
+const overlay = document.getElementById("overlay");
+const ovTitle = document.getElementById("ovTitle");
+const ovText  = document.getElementById("ovText");
+const startBtn= document.getElementById("startBtn");
+const pauseBtn= document.getElementById("pauseBtn");
+const muteBtn = document.getElementById("muteBtn");
+
+let cell = 20;
+function fit(){
+  const maxW = Math.min(window.innerWidth - 28, 460);
+  const maxH = window.innerHeight - (window.matchMedia("(pointer:coarse)").matches ? 430 : 300);
+  const size = Math.max(252, Math.min(maxW, maxH, 460));
+  const px = Math.floor(size / GRID) * GRID;
+  canvas.style.width = px + "px";
+  canvas.style.height = px + "px";
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = px * dpr; canvas.height = px * dpr;
+  cell = canvas.width / GRID;
+  draw();
+}
+window.addEventListener("resize", fit);
+
+let snake, dir, queue, food, bonus, bonusUntil, score, speed, timer=null;
+let state = "ready"; // ready | playing | paused | over
+let high = +(localStorage.getItem("retroSnakeNeonHigh") || 0);
+highEl.textContent = high;
+
+function reset(){
+  const c = Math.floor(GRID/2);
+  snake = [{x:c-1,y:c},{x:c-2,y:c},{x:c-3,y:c}];
+  dir = {x:1,y:0}; queue = [];
+  score = 0; speed = 150; bonus = null; bonusUntil = 0;
+  placeFood();
+  updateHud();
+}
+function freeCell(){
+  while(true){
+    const p = {x:(Math.random()*GRID)|0, y:(Math.random()*GRID)|0};
+    if(!snake.some(s=>s.x===p.x&&s.y===p.y) &&
+       !(food&&food.x===p.x&&food.y===p.y) &&
+       !(bonus&&bonus.x===p.x&&bonus.y===p.y)) return p;
+  }
+}
+function placeFood(){ food = freeCell(); }
+function updateHud(){
+  scoreEl.textContent = score;
+  highEl.textContent = high;
+  lenEl.textContent = snake ? snake.length : 3;
+}
+
+/* ---------- suara bip retro ---------- */
+let audioCtx = null, muted = false;
+function beep(freq, dur, type, vol, slideTo){
+  if(muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "square";
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+const sfx = {
+  eat(){ beep(660,.09,"square",.05,990); },
+  bonus(){ [880,1174,1568].forEach((f,i)=>setTimeout(()=>beep(f,.11,"square",.05),i*70)); },
+  turn(){ beep(220,.03,"square",.015); },
+  over(){ beep(392,.5,"sawtooth",.06,65); },
+  start(){ [523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.1,"square",.05),i*80)); }
+};
+
+/* ---------- alur game ---------- */
+function start(){
+  reset();
+  state = "playing";
+  overlay.classList.add("hidden");
+  pauseBtn.textContent = "⏸ Jeda";
+  sfx.start();
+  clearInterval(timer);
+  timer = setInterval(tick, speed);
+  draw();
+}
+function setSpeed(){
+  clearInterval(timer);
+  timer = setInterval(tick, speed);
+}
+function gameOver(){
+  state = "over";
+  clearInterval(timer);
+  sfx.over();
+  const isRecord = score > high;
+  if(isRecord){ high = score; localStorage.setItem("retroSnakeNeonHigh", high); }
+  updateHud();
+  ovTitle.textContent = "GAME OVER";
+  ovText.innerHTML = "Skor kamu <b style='color:#39ff9c'>" + score + "</b> • Panjang ular <b>" + snake.length + "</b>" +
+    (isRecord ? "<br>🏆 REKOR BARU!" : "<br>Skor tertinggi: " + high);
+  startBtn.textContent = "▶ MAIN LAGI";
+  overlay.classList.remove("hidden");
+  draw();
+}
+function togglePause(){
+  if(state === "playing"){
+    state = "paused"; clearInterval(timer);
+    pauseBtn.textContent = "▶ Lanjut";
+    ovTitle.textContent = "JEDA";
+    ovText.textContent = "Istirahat dulu. Skor sementara: " + score;
+    startBtn.textContent = "▶ LANJUT";
+    overlay.classList.remove("hidden");
+  } else if(state === "paused"){
+    state = "playing";
+    pauseBtn.textContent = "⏸ Jeda";
+    overlay.classList.add("hidden");
+    setSpeed();
+  }
+}
+function tick(){
+  if(queue.length){
+    const d = queue.shift();
+    if(!(d.x === -dir.x && d.y === -dir.y)) dir = d;
+  }
+  const head = {x:snake[0].x + dir.x, y:snake[0].y + dir.y};
+  if(head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID ||
+     snake.some(s=>s.x===head.x && s.y===head.y)){
+    gameOver(); return;
+  }
+  snake.unshift(head);
+  if(head.x === food.x && head.y === food.y){
+    score += 10; sfx.eat(); placeFood();
+    if(score % 50 === 0 && !bonus){ bonus = freeCell(); bonusUntil = Date.now() + 6000; }
+    if(speed > 70){ speed -= 3; setSpeed(); }
+  } else if(bonus && head.x === bonus.x && head.y === bonus.y){
+    score += 50; bonus = null; sfx.bonus();
+  } else {
+    snake.pop();
+  }
+  if(bonus && Date.now() > bonusUntil) bonus = null;
+  updateHud();
+  draw();
+}
+function setDir(x,y){
+  const last = queue.length ? queue[queue.length-1] : dir;
+  if((x === -last.x && y === -last.y) || (x === last.x && y === last.y)) return;
+  if(queue.length < 3){ queue.push({x,y}); sfx.turn(); }
+}
+
+/* ---------- gambar ---------- */
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function draw(){
+  const W = canvas.width;
+  ctx.fillStyle = "#060a14"; ctx.fillRect(0,0,W,W);
+  // papan catur samar
+  for(let y=0;y<GRID;y++) for(let x=0;x<GRID;x++){
+    if((x+y)%2===0){ ctx.fillStyle="rgba(60,120,200,.07)"; ctx.fillRect(x*cell,y*cell,cell,cell); }
+  }
+  if(!snake) return;
+  // apel
+  drawApple(food, "#ff2e88", "#ff7ac0", 1);
+  // bonus emas berkedip
+  if(bonus){
+    const left = bonusUntil - Date.now();
+    if(left > 1500 || (Date.now()/160|0)%2===0)
+      drawApple(bonus, "#ffd93d", "#fff3b0", 1.18);
+  }
+  // ular: ekor ke kepala, gradasi neon
+  for(let i=snake.length-1;i>=0;i--){
+    const s = snake[i], t = i/Math.max(1,snake.length-1);
+    const pad = cell * (0.06 + t*0.16);
+    const hue = 145 - t*55; // hijau neon -> tosca
+    ctx.save();
+    ctx.shadowColor = "hsl("+hue+",100%,60%)";
+    ctx.shadowBlur = i===0 ? cell*0.7 : cell*0.35;
+    ctx.fillStyle = "hsl("+hue+",100%,"+(i===0?62:52-t*10)+"%)";
+    roundRect(s.x*cell+pad, s.y*cell+pad, cell-pad*2, cell-pad*2, cell*0.32);
+    ctx.fill();
+    ctx.restore();
+  }
+  // mata kepala
+  const h = snake[0], cx = h.x*cell+cell/2, cy = h.y*cell+cell/2;
+  const ex = dir.y!==0 ? cell*0.19 : cell*0.10, ey = dir.x!==0 ? cell*0.19 : cell*0.10;
+  const fx = dir.x*cell*0.10, fy = dir.y*cell*0.10;
+  ctx.fillStyle = "#04240f";
+  [[cx-ex+fx,cy-ey+fy],[cx+ex+fx,cy+ey+fy]].forEach(p=>{
+    ctx.beginPath(); ctx.arc(p[0],p[1],cell*0.09,0,Math.PI*2); ctx.fill();
+  });
+}
+function drawApple(p, main, glow, scale){
+  if(!p) return;
+  const cx = p.x*cell+cell/2, cy = p.y*cell+cell/2 + cell*0.05, r = cell*0.34*scale;
+  ctx.save();
+  ctx.shadowColor = main; ctx.shadowBlur = cell*0.8;
+  ctx.fillStyle = main;
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.beginPath(); ctx.arc(cx-r*0.35,cy-r*0.4,r*0.28,0,Math.PI*2); ctx.fill();
+  // tangkai + daun
+  ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = Math.max(2,cell*0.09);
+  ctx.beginPath(); ctx.moveTo(cx,cy-r*0.85); ctx.quadraticCurveTo(cx+cell*0.06,cy-r*1.25,cx+cell*0.14,cy-r*1.3); ctx.stroke();
+  ctx.fillStyle = "#39ff9c";
+  ctx.beginPath(); ctx.ellipse(cx+cell*0.2,cy-r*1.18,cell*0.16,cell*0.09,-0.5,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- kontrol ---------- */
+const DIRS = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+document.addEventListener("keydown", e=>{
+  const k = e.key.toLowerCase();
+  const map = {arrowup:"up",w:"up",arrowdown:"down",s:"down",arrowleft:"left",a:"left",arrowright:"right",d:"right"};
+  if(map[k]){
+    e.preventDefault();
+    if(state==="ready"||state==="over") start();
+    const d = DIRS[map[k]]; setDir(d[0],d[1]);
+  } else if(k===" "){
+    e.preventDefault();
+    if(state==="playing"||state==="paused") togglePause();
+    else start();
+  } else if(k==="enter"){
+    if(state==="paused") togglePause();
+    else if(state!=="playing") start();
+  }
+});
+document.querySelectorAll(".dpad button").forEach(b=>{
+  const go = e=>{ e.preventDefault();
+    if(state==="ready"||state==="over") start();
+    else if(state==="paused") togglePause();
+    const d = DIRS[b.dataset.dir]; setDir(d[0],d[1]);
+  };
+  b.addEventListener("touchstart", go, {passive:false});
+  b.addEventListener("mousedown", go);
+});
+let tx=0, ty=0;
+canvas.addEventListener("touchstart", e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; }, {passive:true});
+canvas.addEventListener("touchmove", e=>{
+  e.preventDefault();
+  const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty;
+  if(Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+  if(state==="ready"||state==="over") start();
+  if(Math.abs(dx) > Math.abs(dy)) setDir(dx>0?1:-1, 0); else setDir(0, dy>0?1:-1);
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+}, {passive:false});
+
+startBtn.addEventListener("click", ()=>{ if(state==="paused") togglePause(); else start(); });
+pauseBtn.addEventListener("click", togglePause);
+document.getElementById("restartBtn").addEventListener("click", start);
+muteBtn.addEventListener("click", ()=>{
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇 Suara: Mati" : "🔊 Suara: Nyala";
+  if(!muted) sfx.eat();
+});
+
+reset();
+fit();
+</script>
+</body>
+</html>
